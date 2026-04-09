@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "A workshop booking request",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "description": "First name of the person booking" },
+        "lastName": { "type": "string", "description": "Last name of the person booking" },
+        "organization": { "type": "string", "description": "School or organization name" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "email": { "type": "string", "description": "Contact email address", "format": "email" },
+        "activityName": { "type": "string", "description": "Name of the science activity" },
+        "date": { "type": "string", "description": "Date of the activity (YYYY-MM-DD)" },
+        "startTime": { "type": "string", "description": "Start time (HH:MM)" },
+        "endTime": { "type": "string", "description": "End time (HH:MM)" },
+        "status": { "type": "string", "enum": ["pending", "approved", "cancelled"], "description": "Current status of the booking" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the booking was created" },
+        "academicYear": { "type": "number", "description": "The academic year for this booking" },
+        "month": { "type": "number", "description": "The month of the booking (1-12)" }
+      },
+      "required": ["firstName", "lastName", "organization", "phone", "email", "activityName", "date", "startTime", "endTime", "status", "createdAt"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "A staff member or teacher",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the staff member" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "email": { "type": "string", "description": "Contact email address", "format": "email" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the record was last updated" }
+      },
+      "required": ["name", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Collection of all workshop bookings"
+    },
+    "/staff/{staffId}": {
+      "schema": "Staff",
+      "description": "Collection of staff members"
+    }
+  }
+}

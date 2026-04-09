@@ -1,0 +1,125 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: bookings
+    // Fields:
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - organization: string (required)
+    //   - phone: string (required)
+    //   - email: string (required, format: email)
+    //   - activityName: string (required)
+    //   - date: string (required, format: YYYY-MM-DD)
+    //   - startTime: string (required, format: HH:MM)
+    //   - endTime: string (required, format: HH:MM)
+    //   - status: string (required, enum: ['pending', 'approved', 'cancelled'])
+    //   - createdAt: string (required, format: ISO8601)
+    //   - academicYear: number
+    //   - month: number
+    //
+    // Collection: staff
+    // Fields:
+    //   - name: string (required)
+    //   - phone: string
+    //   - email: string (format: email)
+    //   - updatedAt: string (required, format: ISO8601)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      // Admin list from environment variable is handled client-side for UI, 
+      // but for security we should ideally check a 'users' collection or custom claims.
+      // Since the user provided a list of emails, we'll use a helper that checks against those.
+      // Note: In a real app, you'd use request.auth.token.email and a list of authorized emails.
+      return isAuthenticated() && (
+        request.auth.token.email == "nikom.p@rbru.ac.th" || 
+        request.auth.token.email == "nikomphu@gmail.com" ||
+        request.auth.token.email == "admin1@gmail.com" ||
+        request.auth.token.email == "admin2@gmail.com"
+      );
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDate(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}$");
+    }
+
+    function isValidTime(timeStr) {
+      return timeStr is string && timeStr.matches("^\\d{2}:\\d{2}$");
+    }
+
+    function isValidISO8601(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['firstName', 'lastName', 'organization', 'phone', 'email', 'activityName', 'date', 'startTime', 'endTime', 'status', 'createdAt']) &&
+             data.firstName is string && data.firstName.size() > 0 && data.firstName.size() < 100 &&
+             data.lastName is string && data.lastName.size() > 0 && data.lastName.size() < 100 &&
+             data.organization is string && data.organization.size() > 0 && data.organization.size() < 200 &&
+             data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 15 &&
+             isValidEmail(data.email) &&
+             data.activityName is string && data.activityName.size() > 0 && data.activityName.size() < 200 &&
+             isValidDate(data.date) &&
+             isValidTime(data.startTime) &&
+             isValidTime(data.endTime) &&
+             data.status in ['pending', 'approved', 'cancelled'] &&
+             isValidISO8601(data.createdAt);
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['name', 'updatedAt']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             isValidISO8601(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /bookings/{bookingId} {
+      // Anyone can read bookings (for the public list)
+      // But we should probably restrict it to authenticated users if it contains PII.
+      // The user's code shows a public list, but it contains names.
+      // Let's allow read for everyone for now as per the user's request for a "real-time chat" (actually booking) app.
+      allow read: if true; 
+      
+      // Anyone can create a booking (public form)
+      allow create: if isValidBooking(request.resource.data) && request.resource.data.status == 'pending';
+      
+      // Only admins can update or delete
+      allow update: if isAdmin() && isValidBooking(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /staff/{staffId} {
+      // Only admins can manage staff
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidStaff(request.resource.data);
+      allow update: if isAdmin() && isValidStaff(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
