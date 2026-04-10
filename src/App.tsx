@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, List, Shield, Users, LogIn, LogOut, Beaker, ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
@@ -18,13 +18,26 @@ import StaffManager from './components/StaffManager';
 function Navigation() {
   const { user, isAdmin, isLoading } = useAuthStore();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const handleLogin = async () => {
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      const result = await signInWithPopup(auth, provider);
+      
+      // ตรวจสอบว่าหลังจาก Login แล้ว อีเมลนี้เป็น Admin หรือไม่
+      const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',');
+      const userEmail = result.user.email || '';
+      
+      if (adminEmails.includes(userEmail)) {
+        // ถ้าเป็น Admin ให้พาไปหน้าจัดการทันที
+        navigate('/admin');
+      } else {
+        alert("คุณเข้าสู่ระบบสำเร็จ แต่ไม่มีสิทธิ์เข้าถึงหน้า Admin ครับ");
+      }
     } catch (error) {
-      console.error("Login failed:", error);
+      console.error("Login Error:", error);
+      alert("ไม่สามารถล็อกอินได้ กรุณาลองใหม่อีกครั้ง");
     }
   };
 
