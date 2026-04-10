@@ -6,14 +6,13 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, List, Shield, Users, LogIn, LogOut } from 'lucide-react';
+import { Calendar, List, Shield, Users, LogIn, LogOut, Beaker, ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { useAuthStore } from './store/useAuthStore';
-import AuthProvider from './components/AuthProvider';
-import BookingForm from './components/BookingForm';
+import Home from './components/Home';
 import BookingList from './components/BookingList';
-import AdminDashboard from './components/AdminDashboard';
+import AdminPage from './components/AdminPage';
 import StaffManager from './components/StaffManager';
 
 function Navigation() {
@@ -37,81 +36,52 @@ function Navigation() {
     }
   };
 
-  const navItems = [
-    { path: '/', label: 'จองกิจกรรม', icon: Calendar },
-    { path: '/list', label: 'รายการจอง', icon: List },
-  ];
-
-  if (isAdmin) {
-    navItems.push(
-      { path: '/admin', label: 'จัดการการจอง', icon: Shield },
-      { path: '/staff', label: 'จัดการอาจารย์', icon: Users }
-    );
-  }
-
   return (
-    <nav className="bg-white border-b border-slate-100 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center gap-8">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white">
-                <Calendar size={24} />
-              </div>
-              <span className="font-bold text-xl text-slate-800 hidden sm:block">Science Camp</span>
-            </Link>
-            
-            <div className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 ${
-                    location.pathname === item.path
-                      ? 'bg-indigo-50 text-indigo-600'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-                  }`}
-                >
-                  <item.icon size={18} />
-                  {item.label}
-                </Link>
-              ))}
+    <nav className="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-lg border-b border-slate-100">
+      <div className="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="bg-indigo-600 p-2 rounded-xl text-white shadow-lg shadow-indigo-200">
+              <Beaker size={24} />
             </div>
-          </div>
+            <span className="text-xl font-black text-slate-800 tracking-tight">
+              SCIENCE<span className="text-indigo-600">CAMP</span>
+            </span>
+          </Link>
+        </div>
 
-          <div className="flex items-center gap-4">
-            {isLoading ? (
-              <div className="w-8 h-8 rounded-full bg-slate-100 animate-pulse" />
-            ) : user ? (
-              <div className="flex items-center gap-3">
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm font-bold text-slate-800">{user.displayName}</p>
-                  <p className="text-xs text-slate-500">{isAdmin ? 'Administrator' : 'User'}</p>
-                </div>
-                <img
-                  src={user.photoURL || ''}
-                  alt={user.displayName || ''}
-                  className="w-10 h-10 rounded-full border-2 border-indigo-100"
-                  referrerPolicy="no-referrer"
-                />
-                <button
-                  onClick={handleLogout}
-                  className="p-2 text-slate-400 hover:text-rose-500 transition-colors"
-                  title="Logout"
-                >
-                  <LogOut size={20} />
-                </button>
+        <div className="flex items-center gap-4">
+          {isLoading ? (
+            <div className="w-8 h-8 rounded-full bg-slate-100 animate-pulse" />
+          ) : user ? (
+            <div className="flex items-center gap-3 bg-white p-1.5 pr-4 rounded-2xl border border-slate-100 shadow-sm">
+              <img 
+                src={user.photoURL || ''} 
+                className="w-8 h-8 rounded-xl" 
+                alt="profile" 
+                referrerPolicy="no-referrer"
+              />
+              <div className="hidden sm:block text-left">
+                <p className="text-xs font-bold text-slate-800 leading-none">{user.displayName}</p>
+                <p className="text-[10px] text-indigo-500 font-bold uppercase leading-none mt-1">{isAdmin ? 'Admin' : 'User'}</p>
               </div>
-            ) : (
-              <button
-                onClick={handleLogin}
-                className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
-              >
-                <LogIn size={20} />
-                เข้าสู่ระบบ
+              {isAdmin && (
+                <Link to="/admin" className="ml-2 p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition-colors">
+                  <LayoutDashboard size={18} />
+                </Link>
+              )}
+              <button onClick={handleLogout} className="ml-1 p-2 text-slate-400 hover:text-rose-500 transition-colors">
+                <LogOut size={18} />
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button 
+              onClick={handleLogin} 
+              className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-2xl text-sm font-bold hover:shadow-xl transition-all active:scale-95"
+            >
+              <ShieldCheck size={18} /> สำหรับเจ้าหน้าที่
+            </button>
+          )}
         </div>
       </div>
     </nav>
@@ -120,6 +90,8 @@ function Navigation() {
 
 function PageTransition({ children }: { children: React.ReactNode }) {
   const location = useLocation();
+  const isHome = location.pathname === '/';
+  
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -128,7 +100,7 @@ function PageTransition({ children }: { children: React.ReactNode }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.2 }}
-        className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+        className={isHome ? "" : "py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"}
       >
         {children}
       </motion.div>
@@ -139,24 +111,21 @@ function PageTransition({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <Router>
-      <AuthProvider>
-        <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
-          <Navigation />
-          <PageTransition>
-            <Routes>
-              <Route path="/" element={<BookingForm />} />
-              <Route path="/list" element={<BookingList />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/staff" element={<StaffManager />} />
-            </Routes>
-          </PageTransition>
-          
-          <footer className="py-12 text-center text-slate-400 text-sm">
-            <p>© {new Date().getFullYear()} Science Camp Workshop Booking System</p>
-            <p className="mt-1">Built with React, Tailwind CSS & Firebase</p>
-          </footer>
-        </div>
-      </AuthProvider>
+      <div className="min-h-screen bg-[#F8FAFC] font-sans text-slate-900">
+        <Navigation />
+        <PageTransition>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/list" element={<BookingList />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/staff" element={<StaffManager />} />
+          </Routes>
+        </PageTransition>
+        
+        <footer className="py-12 text-center text-slate-400 text-sm border-t border-slate-200/50 bg-white/50 backdrop-blur-sm">
+          <p>© 2026 Science Camp Workshop System | RBRU Smart Science Education</p>
+        </footer>
+      </div>
     </Router>
   );
 }

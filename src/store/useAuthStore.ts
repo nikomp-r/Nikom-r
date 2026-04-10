@@ -1,20 +1,25 @@
 import { create } from 'zustand';
-import { User } from 'firebase/auth';
+import { auth } from '../lib/firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
 
 interface AuthState {
   user: User | null;
   isAdmin: boolean;
   isLoading: boolean;
-  setUser: (user: User | null) => void;
-  setAdmin: (isAdmin: boolean) => void;
-  setLoading: (isLoading: boolean) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  isAdmin: false,
-  isLoading: true,
-  setUser: (user) => set({ user }),
-  setAdmin: (isAdmin) => set({ isAdmin }),
-  setLoading: (isLoading) => set({ isLoading }),
-}));
+export const useAuthStore = create<AuthState>((set) => {
+  // Listen for auth state changes
+  onAuthStateChanged(auth, (user) => {
+    const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',');
+    const isAdmin = user ? adminEmails.includes(user.email || '') : false;
+    
+    set({ user, isAdmin, isLoading: false });
+  });
+
+  return {
+    user: null,
+    isAdmin: false,
+    isLoading: true,
+  };
+});
